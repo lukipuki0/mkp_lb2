@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usamos DTW para detectar estancamiento</title>
+<style>
+  :root { --primary:#0f4c6e; --ink:#37373c; --light:#ecf2f6; --warn:#b7410e; --ok:#008040; --white:#ffffff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { background:#d9dee2; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color:var(--ink); display:flex; justify-content:center; align-items:flex-start; min-height:100vh; }
+  .slide { width:1280px; height:720px; background:var(--white); display:flex; flex-direction:column; overflow:hidden; }
+  .frametitle { background:var(--primary); color:var(--white); padding:22px 56px; display:flex; align-items:baseline; gap:24px; }
+  .frametitle .kicker { font-size:16px; letter-spacing:.12em; text-transform:uppercase; opacity:.8; }
+  .frametitle h1 { font-size:34px; font-weight:600; }
+  .body { flex:1; display:flex; flex-direction:column; padding:28px 56px 16px; }
+  .lead { font-size:20px; line-height:1.45; margin-bottom:10px; }
+  figure { flex:1; }
+  figcaption { font-size:14px; color:#6b6b72; font-style:italic; margin-top:4px; }
+  svg { display:block; width:100%; height:auto; }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:8px; list-style:none; counter-reset:s; }
+  .steps li { background:var(--light); padding:12px 16px; font-size:17px; line-height:1.4; counter-increment:s; }
+  .steps li::before { content:counter(s) ". "; color:var(--primary); font-weight:700; }
+  .footer { display:flex; justify-content:space-between; padding:10px 56px; font-size:13px; color:#6b6b72; border-top:1px solid var(--light); }
+  @media (max-width:1279px) {
+    .slide { width:100%; height:auto; min-height:100vh; }
+    .body { padding:20px 24px; }
+    .frametitle { padding:18px 24px; flex-wrap:wrap; }
+    .frametitle h1 { font-size:26px; }
+    .steps { grid-template-columns:1fr; }
+    .footer { padding:10px 24px; }
+  }
+</style>
+</head>
+<body>
+<main class="slide" aria-labelledby="t2">
+  <header class="frametitle">
+    <span class="kicker">Novedad</span>
+    <h1 id="t2">«Usamos DTW para detectar estancamiento»</h1>
+  </header>
+  <section class="body">
+    <p class="lead">La ventana reciente de la curva del mejor valor hasta el momento se compara mediante DTW con dos referencias: una <strong style="color:#008040">rampa de progreso</strong> y una <strong style="color:#b7410e">meseta sin mejora</strong>.</p>
+    <figure>
+      <svg viewBox="0 0 1168 380" role="img" aria-labelledby="f2t f2d">
+        <title id="f2t">Esquema de comparación DTW entre la ventana reciente y dos referencias</title>
+        <desc id="f2d">A la izquierda, una curva del mejor valor hasta el momento con su ventana reciente destacada. Al centro, la ventana se compara mediante DTW con una rampa de progreso y con una meseta sin mejora; líneas de alineamiento unen puntos de la ventana con cada referencia. A la derecha, si la ventana queda más cerca de la meseta, se indica estancamiento.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#37373c"/>
+          </marker>
+        </defs>
+        <!-- 1. curva completa con ventana -->
+        <g>
+          <text x="20" y="24" font-size="16" fill="#0f4c6e" font-weight="600">Ejecución actual</text>
+          <line x1="20" y1="300" x2="330" y2="300" stroke="#37373c" stroke-width="1.5"/>
+          <line x1="20" y1="300" x2="20" y2="50" stroke="#37373c" stroke-width="1.5"/>
+          <rect x="220" y="50" width="105" height="250" fill="#ecf2f6" stroke="#0f4c6e" stroke-dasharray="5 4"/>
+          <text x="272" y="72" text-anchor="middle" font-size="14" fill="#0f4c6e">ventana</text>
+          <text x="272" y="88" text-anchor="middle" font-size="14" fill="#0f4c6e">reciente</text>
+          <polyline fill="none" stroke="#0f4c6e" stroke-width="3" stroke-linejoin="round"
+            points="20,285 50,285 50,240 90,240 90,200 130,200 130,172 175,172 175,160 240,160 240,156 325,156"/>
+          <text x="330" y="322" text-anchor="end" font-size="14" fill="#37373c">iteración</text>
+        </g>
+        <line x1="345" y1="175" x2="405" y2="175" stroke="#37373c" stroke-width="2" marker-end="url(#arr)"/>
+        <!-- 2. ventana vs referencias -->
+        <g>
+          <text x="420" y="24" font-size="16" fill="#0f4c6e" font-weight="600">Comparación con DTW</text>
+          <!-- referencia rampa -->
+          <text x="640" y="60" font-size="14" fill="#008040" font-weight="600">Referencia: rampa de progreso</text>
+          <polyline fill="none" stroke="#008040" stroke-width="3" points="640,140 800,74"/>
+          <!-- ventana central -->
+          <text x="420" y="160" font-size="14" fill="#0f4c6e" font-weight="600">Ventana</text>
+          <polyline fill="none" stroke="#0f4c6e" stroke-width="3" points="420,186 470,182 470,178 580,178"/>
+          <!-- referencia meseta -->
+          <text x="640" y="250" font-size="14" fill="#b7410e" font-weight="600">Referencia: meseta sin mejora</text>
+          <polyline fill="none" stroke="#b7410e" stroke-width="3" points="640,290 800,290"/>
+          <!-- alineamientos DTW -->
+          <g stroke="#008040" stroke-width="1" stroke-dasharray="3 3" opacity=".8">
+            <line x1="420" y1="186" x2="640" y2="140"/>
+            <line x1="470" y1="182" x2="680" y2="124"/>
+            <line x1="525" y1="178" x2="740" y2="99"/>
+            <line x1="580" y1="178" x2="800" y2="74"/>
+          </g>
+          <g stroke="#b7410e" stroke-width="1" stroke-dasharray="3 3" opacity=".8">
+            <line x1="420" y1="186" x2="640" y2="290"/>
+            <line x1="470" y1="182" x2="690" y2="290"/>
+            <line x1="525" y1="178" x2="745" y2="290"/>
+            <line x1="580" y1="178" x2="800" y2="290"/>
+          </g>
+          <text x="820" y="112" font-size="15" fill="#008040">d<tspan baseline-shift="sub" font-size="11">rampa</tspan></text>
+          <text x="820" y="295" font-size="15" fill="#b7410e">d<tspan baseline-shift="sub" font-size="11">meseta</tspan></text>
+        </g>
+        <line x1="880" y1="190" x2="935" y2="190" stroke="#37373c" stroke-width="2" marker-end="url(#arr)"/>
+        <!-- 3. decisión -->
+        <g>
+          <text x="950" y="24" font-size="16" fill="#0f4c6e" font-weight="600">Decisión</text>
+          <rect x="950" y="120" width="210" height="140" fill="#ecf2f6" stroke="#0f4c6e"/>
+          <text x="1055" y="160" text-anchor="middle" font-size="15" fill="#37373c">Si la ventana está</text>
+          <text x="1055" y="180" text-anchor="middle" font-size="15" fill="#37373c">más cerca de la meseta:</text>
+          <text x="1055" y="222" text-anchor="middle" font-size="19" fill="#b7410e" font-weight="700">estancamiento</text>
+        </g>
+      </svg>
+      <figcaption>Diagrama esquemático; las curvas y los alineamientos son ilustrativos.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li>Tomar la ventana reciente del mejor valor hasta el momento.</li>
+      <li>Medir su distancia DTW a la rampa y a la meseta.</li>
+      <li>Señalar estancamiento cuando la meseta es la referencia más cercana.</li>
+    </ol>
+  </section>
+  <footer class="footer"><span>Detección de estancamiento con DTW</span><span>2 / 3</span></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,158 @@
+\documentclass[runningheads]{ola}
+
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.16}
+
+\begin{document}
+
+\pagestyle{headings}
+\mainmatter
+
+\title{Assessing Time-Series-Driven Parameter Control in a Hybrid Grey Wolf Optimizer and Differential Evolution}
+\titlerunning{Time-Series-Driven Parameter Control of GWO--DE}
+
+\author{Lucas Erazo \and Emanuel Vega \and Ricardo Soto}
+\authorrunning{Erazo et al.}
+
+\institute{Escuela de Ingeniería Informática, Pontificia Universidad Católica de Valparaíso, Valparaíso, Chile\\
+\email{\char123 lucas.erazo,emanuel.vega,ricardo.soto\char125 @pucv.cl}
+}
+
+\maketitle
+
+\begin{abstract}
+We assess a training-free controller that switches a hybrid Grey Wolf Optimizer and Differential Evolution between exploitation and exploration. It compares convergence windows with constant and ramp references using derivative dynamic time warping (DDTW). On nine multidimensional knapsack instances with 31 paired seeds each, the controller reduced mean final gap and normalized area under the gap curve relative to fixed exploration. After Holm correction, five and eight comparisons were significant, respectively. Neither metric differed significantly from fixed exploitation. Removing the ramp condition changed two of 279 profile sequences; disabling warping changed one. These findings motivate investigating richer search signals for dynamic parameter control.
+\end{abstract}
+
+\section{Introduction}
+% Aclaración para Emanuel sobre LB2: usé esa sigla por el nombre de los notebooks
+% LB2_para_MKP+dtw y Advance_of_LB2_para_MKP que usted me compartió.
+% Conservé las funciones L1 y L2 para invertir bits, la reparación de ambos
+% candidatos y la selección del de mayor beneficio. En lugar de la velocidad
+% de una partícula de PSO, usé el vector continuo generado por GWO o DE.
+% Cambié Vmax de 8 a 100 y sustituí la variación lineal de G1, G2 y G3 por
+% valores fijos (0,5; 0,5; 0,1) en ambos perfiles. El controlador con DDTW
+% cambia los parámetros a, F y CR del híbrido, no los de binarización.
+% Como no utilicé el balanceador por regresión del LB² publicado, eliminé
+% esa sigla del artículo y describí el procedimiento como binarización probabilística.
+%Por que se prodecue estancamiento?.
+%Que problemas trae?
+%Como usualmente se resuelve 
+A flat best-so-far curve can reflect premature convergence, movement across a plateau or a diverse population whose operators rarely generate improvements~\cite{piotrowski2014stagnation}. Waiting can waste evaluations, but intervening too early can interrupt productive search. Progress indicators can trigger partial restarts~\cite{Jadhav_2026} or adjust migration intervals~\cite{mambrini2015design}. Island models also use stagnation in fitness or diversity to trigger migration~\cite{Zychowski_2025b}.
+
+Other approaches represent more of the search process. Search trajectory networks model a run as a graph whose nodes are representative solutions and whose edges are transitions between consecutive ones~\cite{Ochoa_2021}. Learned representations of these networks have been used to reconfigure a multiobjective algorithm during a run~\cite{reijnen2025search}. Reinforcement learning has also been used to train, on a set of problems, a policy that sets the differential weight and crossover rate in DE~\cite{Sun_2021}, and, with online Q-learning, to select among four search strategies in a multiobjective GWO from hypervolume improvement, population diversity and iteration progress~\cite{Yin_2026}. More generally, dynamic algorithm configuration replaces a fixed configuration with a policy that adjusts it during the run~\cite{adriaensen2022automated}. These controllers also use search history, but they learn from a richer state than the convergence curve alone.
+
+Two windows can have the same accumulated gain and no-improvement streak even when improvements occur at different times. We test whether this timing adds useful information for training-free control on the multidimensional knapsack problem (MKP). We ask whether switching improves final gap and convergence relative to fixed profiles (RQ1), and whether the ramp condition or temporal alignment changes decisions and solution quality beyond the counter and gain (RQ2). Two ablations separate the contribution of the ramp reference from that of warping.
+\section{Method}
+\textbf{Hybrid search and probabilistic binarization.} Each individual stores a real vector and a feasible binary solution. Each individual receives a Grey Wolf Optimizer (GWO) move \cite{mirjalili2014grey} and a Differential Evolution (DE/rand/1/bin) trial per generation \cite{storn1997differential}, clipped to $[-100,100]$. Each real candidate $v$ generates two binary candidates by independently flipping the current bits with probabilities $\Pi_{[0,1]}(0.1\pm0.5v_j/99.5)$, where $\Pi$ denotes clipping. A drop--add repair adapted from \cite{chu1998genetic} ranks items by $\min_i p_j/r_{ij}$, removes items in increasing order until feasible and adds fitting items in decreasing order. The better binary candidate per move is retained (plus sign on ties); the better move (GWO on ties) replaces the individual if not worse. Initial real vectors are uniform on the clipped domain, with positive coordinates mapped to one and repaired.
+
+We chose two fixed $(a,F,CR)$ profiles manually. Exploitation $(0.5,0.5,0.9)$ limits GWO displacements and DE perturbations while favouring donor coordinates. Exploration $(2,0.9,0.3)$ allows larger moves but inherits fewer donor coordinates on average. The labels describe intended behaviour, not measured diversity. Within each profile, $a$ remains constant rather than decreasing over time. Switching leaves binarization unchanged.
+
+\textbf{Monitor.} Let $X=(x_1,\ldots,x_W)=(q_{t-W+1},\ldots,q_t)$ be a window of best-so-far profits. We compare it with $c_k=x_1$ and $r_k=x_1+s_{\min}(k-1)$ using dynamic time warping (DTW)~\cite{berndt1994using} on backward differences, a variant of DDTW \cite{keogh2001derivative}, with $\nabla x_k=x_k-x_{k-1}$ for $k>1$ and $\nabla x_1=0$ (analogously for the references). For differenced sequences $u,v$, the distance is $d(u,v)=D(W,W)$, where
+\begin{equation}
+D(i,j)=|u_i-v_j|+\min\{D(i-1,j),D(i,j-1),D(i-1,j-1)\},\quad |i-j|\le w.
+\end{equation}
+Set $D(0,0)=0$ and all other boundary and out-of-band costs to infinity \cite{sakoe1978dynamic}. Define $D_R=d(\nabla X,\nabla R)$, $D_C=d(\nabla X,\nabla C)=x_W-x_1$, and $\Delta=D_R-D_C$. The gain identity follows because profits never decrease and $\nabla C=0$. Starting in exploitation, the controller switches to exploration in the next generation after $P$ consecutive windows satisfy
+\begin{equation}
+\label{eq:stagnant}(\ell_t\ge K_{\max})\land(D_C\le\theta_C)\land[(D_R\ge\theta_R)\lor(\Delta\ge\theta_\Delta)],
+\end{equation}
+where $\ell_t$ counts generations without strict improvement (zero at the first observation after reset). The thresholds are initially $(0.1W,0.5W,0.3W)$ and from the tenth scored window are the respective 40th, 60th and 60th percentiles of scores since reset, including the current window. Exploration ends at the first full window with $\ell_t<K_{\max}$. A failed condition resets persistence. Each switch resets the window, counters and score history, retaining the population and incumbent.
+
+\textbf{Settings and sensitivity.} We chose the monitor settings manually to control detection delay and persistence. With $W=40$, $K_{\max}=15$ and $P=8$, even a flat trajectory requires 47 observations after reset before a switch. At baseline, the band half-width $w=4$ spans 10\% of the window, and $s_{\min}=2$ represents 78 profit units over 39 steps.
+
+For the full controller, we varied one monitor setting at a time, keeping the ramp slope and both profiles fixed. We tested $W\in\{20,80,160\}$, $w\in\{1,2,8\}$, $K_{\max}\in\{5,10,30\}$, $P\in\{2,4,16\}$, percentiles 20, 30 and 50 for $D_C$, and 50, 70 and 80 jointly for $D_R$ and $\Delta$. The baseline and 18 alternatives used 31 paired seeds on instances 0, 15 and 29 of \texttt{mknapcb1.txt} (tightness 0.25, 0.5 and 0.75; 1,767 runs). Absolute changes in mean final gap stayed below 0.1 percentage points. Varying $w$ changed no final profit. Raising $W$ from 20 to 160 reduced mean switches per run from 9.3--10.5 to 2.9--3.3. This descriptive analysis assessed sensitivity, not optimality, and shared instance 0 with the main evaluation.
+
+\section{Experimental Design}\label{sec:design}
+We used index 0 (tightness 0.25) of each OR-Library file \texttt{mknapcb1.txt} through \texttt{mknapcb9.txt}~\cite{chu1998genetic}, crossing $m\in\{5,10,30\}$ constraints with $n\in\{100,250,500\}$ items. Seeds 1--31 paired initial populations across five variants: adaptive, fixed exploitation, fixed exploration, counter--gain and diagonal. Counter--gain records the ramp scores but drops the bracketed ramp condition in Eq.~(\ref{eq:stagnant}), retaining persistence. Diagonal keeps the full rule with $w=0$ (no warping). All 1,395 runs used $N=30$, $T=1,000$ and 120,030 evaluations.
+
+For Chu and Beasley's reference profit $f^*$ (not a proven optimum), $g(f)=100(f^*-f)/f^*$. We report final gap and the normalized area under the gap curve, $\mathrm{AUC}=T^{-1}\sum_{t=1}^{T}g(q_t)$ over post-generation observations. For each endpoint we prespecified 36 two-sided paired Wilcoxon tests~\cite{derrac2011practical} (adaptive versus four alternatives on nine instances), with separate Holm corrections at 5\%~\cite{holm1979}. We discard zero differences, assign midranks and enumerate the exact signed-rank distribution by dynamic programming. Positive matched-pairs rank-biserial $r$ favours the adaptive variant; if all differences vanish, $p=1$ and $r=0$ by convention.
+
+\clearpage
+\section{Results}
+\begin{table}[!htbp]
+\centering\small
+\caption{Final gap and normalized gap AUC (\%, mean $\pm$ sample SD over 31 seeds). Lower is better. Bold marks adaptive improvements over fixed exploration significant after Holm correction.}\label{tab:results}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrcccccc@{}}
+\hline
+& & \multicolumn{3}{c}{Final gap} & \multicolumn{3}{c}{Normalized gap AUC}\\
+$m$ & $n$ & Adaptive & Exploitation & Exploration & Adaptive & Exploitation & Exploration \\ \hline
+5 & 100 & $\mathbf{1.31\pm0.38}$ & $1.49\pm0.31$ & $1.67\pm0.35$ & $\mathbf{2.02\pm0.30}$ & $2.03\pm0.31$ & $2.34\pm0.22$ \\
+5 & 250 & $4.00\pm0.31$ & $3.94\pm0.24$ & $4.27\pm0.40$ & $\mathbf{4.49\pm0.24}$ & $4.41\pm0.21$ & $4.76\pm0.30$ \\
+5 & 500 & $\mathbf{6.59\pm0.18}$ & $6.45\pm0.25$ & $6.83\pm0.28$ & $\mathbf{7.02\pm0.15}$ & $6.93\pm0.25$ & $7.27\pm0.24$ \\
+10 & 100 & $1.16\pm0.44$ & $1.26\pm0.35$ & $1.47\pm0.32$ & $\mathbf{1.75\pm0.22}$ & $1.78\pm0.25$ & $1.98\pm0.22$ \\
+10 & 250 & $\mathbf{4.29\pm0.29}$ & $4.30\pm0.29$ & $4.81\pm0.38$ & $\mathbf{4.86\pm0.26}$ & $4.86\pm0.26$ & $5.43\pm0.23$ \\
+10 & 500 & $\mathbf{5.30\pm0.17}$ & $5.23\pm0.24$ & $5.61\pm0.22$ & $\mathbf{5.65\pm0.15}$ & $5.63\pm0.18$ & $5.99\pm0.14$ \\
+30 & 100 & $0.87\pm0.15$ & $0.98\pm0.24$ & $0.99\pm0.26$ & $1.23\pm0.22$ & $1.26\pm0.24$ & $1.39\pm0.24$ \\
+30 & 250 & $2.97\pm0.19$ & $2.83\pm0.27$ & $3.14\pm0.28$ & $\mathbf{3.30\pm0.16}$ & $3.19\pm0.27$ & $3.52\pm0.24$ \\
+30 & 500 & $\mathbf{4.83\pm0.22}$ & $4.87\pm0.24$ & $5.26\pm0.20$ & $\mathbf{5.22\pm0.16}$ & $5.23\pm0.19$ & $5.61\pm0.17$ \\
+\hline
+\end{tabular}
+\end{table}
+\textbf{Fixed profiles (RQ1).} Relative to fixed exploration, adaptive control reduced mean final gap by 0.12--0.53 percentage points and mean AUC by 0.17--0.57 points (Table~\ref{tab:results}; differences before rounding). After Holm correction, five and eight comparisons were significant, respectively. Across all nine instances, $r$ ranged from 0.53 to 0.94 for final gap and 0.48 to 1.00 for AUC. Against fixed exploitation, each metric favoured adaptive control on five instances and fixed exploitation on four, with no significant differences. The controller averaged 4.8--8.5 switches per run across instances. Over 279 runs, it used exploration in 76.15\% of generations and exploitation in 23.85\%.
+
+\textbf{Ablations (RQ2).} Of 20,019 full exploitation windows, 9,978 met the counter and gain conditions. The ramp vetoed 12 (0.12\%), all among the 4,735 windows scored with percentile thresholds. None of the 5,243 eligible windows under initial thresholds was vetoed; 5,208 had zero gain. A veto delays switching only if it interrupts a streak that would otherwise reach eight qualifying windows. We compared each observed switch with the earliest point at which counter and gain alone met this persistence rule in the same exploitation period.
+
+Only two of 1,201 periods showed delays, each with six vetoes: generation 211 instead of 205 for $(m,n)=(5,500)$, seed 29, and 198 instead of 188 for $(30,500)$, seed 30. In these paired runs, the adaptive and counter--gain profiles differed for 203 and 156 generations, respectively. These counts reflect subsequent divergence, not separate interventions. Adaptive final gaps were 0.30 and 0.53 points lower, while AUC rose by 0.07 and fell by 0.19, respectively. The diagonal variant retained only the first delay. All exact ablation $p$-values were 1; $|r|=1$ describes a single nonzero pair.
+
+\section{Discussion and Conclusions}
+The training-free controller improved on fixed exploration on average, but this comparison cannot separate the benefit of switching from that of spending time in exploitation. We found no consistent advantage over fixed exploitation. Without the ramp, counter and gain reproduced 277 of 279 profile sequences. Alignment restricted to the diagonal reproduced 278. Neither ablation established an additional benefit from the ramp or warping under these settings. With at most one nonzero pair per instance and endpoint, the signed-rank tests cannot establish significance. This does not imply equivalence.
+
+For a flat window, $D_C=0$ and $D_R=\Delta=(W-1)s_{\min}=78$, exceeding both initial ramp thresholds (20 and 12). The controller can switch after eight qualifying windows, before percentile adaptation begins. We tested one instance per size and constraint combination at tightness 0.25. The 31 seeds measure variability between runs, not between instances of the same size and constraint count. Future work should investigate richer search signals and branch from identical search states to compare switching with continued exploitation under equal remaining budgets.
+\clearpage
+\begin{thebibliography}{17}
+\bibitem{piotrowski2014stagnation}
+Piotrowski, A.P.: Differential Evolution algorithms applied to Neural Network training suffer from stagnation. Applied Soft Computing 21, 382--406 (2014). https://doi.org/10.1016/j.asoc.2014.03.039
+
+\bibitem{Jadhav_2026}
+Jadhav, S.P., Rajak, M.K., Pawar, M.M., Pudur, R.: Optimal capacitor value calculation for self excited induction generators using hybrid grey wolf differential evolution optimization with experimental validation. Scientific Reports 16, 33098 (2026). https://doi.org/10.1038/s41598-026-62604-1
+
+\bibitem{mambrini2015design}
+Mambrini, A., Sudholt, D.: Design and analysis of schemes for adapting migration intervals in parallel evolutionary algorithms. Evolutionary Computation 23(4), 559--582 (2015).\hfill\break
+https://doi.org/10.1162/EVCO\_a\_00153
+
+\bibitem{Zychowski_2025b}
+\.{Z}ychowski, A., Yao, X., Ma\'ndziuk, J.: Migration timing in hybrid island-based metaheuristic algorithms. In: Rutkowski, L., Scherer, R., Korytkowski, M., Pedrycz, W., Tadeusiewicz, R., Zurada, J.M. (eds.) ICAISC 2025. LNCS (LNAI), vol. 15948, pp. 292--302. Springer, Cham (2026). https://doi.org/10.1007/978-3-032-03705-3\_25
+
+\bibitem{Ochoa_2021}
+Ochoa, G., Malan, K.M., Blum, C.: Search trajectory networks: A tool for analysing and visualising the behaviour of metaheuristics. Applied Soft Computing 109, 107492 (2021). https://doi.org/10.1016/j.asoc.2021.107492
+
+\bibitem{reijnen2025search}
+Reijnen, R., Bukhsh, Z., Lau, H.C., Wu, Y., Zhang, Y.: Search trajectory network-enhanced multi-objective dynamic algorithm configuration. In: Lynce, I., et al. (eds.) ECAI 2025. Frontiers in Artificial Intelligence and Applications, vol. 413, pp. 4921--4928. IOS Press, Amsterdam (2025). https://doi.org/10.3233/FAIA251403
+
+\bibitem{Sun_2021}
+Sun, J., Liu, X., B{\"a}ck, T., Xu, Z.: Learning adaptive differential evolution algorithm from optimization experiences by policy gradient. IEEE Transactions on Evolutionary Computation 25(4), 666--680 (2021). https://doi.org/10.1109/TEVC.2021.3060811
+
+\bibitem{Yin_2026}
+Yin, G., Li, W., Xiong, Q.: Adaptive multi-strategy grey wolf optimizer with reinforcement learning for multi-objective precision irrigation optimization. Algorithms 19(3), 168 (2026). https://doi.org/10.3390/a19030168
+
+\bibitem{adriaensen2022automated}
+Adriaensen, S., Biedenkapp, A., Shala, G., Awad, N., Eimer, T., Lindauer, M., Hutter, F.: Automated dynamic algorithm configuration. Journal of Artificial Intelligence Research 75, 1633--1699 (2022). https://doi.org/10.1613/jair.1.13922
+
+\bibitem{mirjalili2014grey}
+Mirjalili, S., Mirjalili, S.M., Lewis, A.: Grey wolf optimizer. Advances in Engineering Software 69, 46--61 (2014). https://doi.org/10.1016/j.advengsoft.2013.12.007
+
+\bibitem{storn1997differential}
+Storn, R., Price, K.: Differential evolution -- a simple and efficient heuristic for global optimization over continuous spaces. Journal of Global Optimization 11(4), 341--359 (1997). https://doi.org/10.1023/A:1008202821328
+
+\bibitem{chu1998genetic}
+Chu, P.C., Beasley, J.E.: A genetic algorithm for the multidimensional knapsack problem. Journal of Heuristics 4(1), 63--86 (1998). https://doi.org/10.1023/A:1009642405419
+
+\bibitem{berndt1994using}
+Berndt, D.J., Clifford, J.: Using dynamic time warping to find patterns in time series. In: Fayyad, U.M., Uthurusamy, R. (eds.) Knowledge Discovery in Databases: Papers from the 1994 AAAI Workshop. Technical Report WS-94-03, pp. 359--370. AAAI Press, Seattle (1994)
+
+\bibitem{keogh2001derivative}
+Keogh, E.J., Pazzani, M.J.: Derivative dynamic time warping. In: Proceedings of the 2001 SIAM International Conference on Data Mining, pp. 1--11. SIAM (2001). https://doi.org/10.1137/1.9781611972719.1
+
+\bibitem{sakoe1978dynamic}
+Sakoe, H., Chiba, S.: Dynamic programming algorithm optimization for spoken word recognition. IEEE Transactions on Acoustics, Speech, and Signal Processing 26(1), 43--49 (1978). https://doi.org/10.1109/TASSP.1978.1163055
+
+\bibitem{derrac2011practical}
+Derrac, J., Garc\'{\i}a, S., Molina, D., Herrera, F.: A practical tutorial on the use of nonparametric statistical tests as a methodology for comparing evolutionary and swarm intelligence algorithms. Swarm and Evolutionary Computation 1(1), 3--18 (2011). https://doi.org/10.1016/j.swevo.2011.02.002
+
+\bibitem{holm1979}
+Holm, S.: A simple sequentially rejective multiple test procedure. Scandinavian Journal of Statistics 6(2), 65--70 (1979).
+
+\end{thebibliography}
+\end{document}

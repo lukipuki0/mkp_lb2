@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El detector no requiere entrenamiento previo</title>
+<style>
+  :root { --primary:#0f4c6e; --ink:#37373c; --light:#ecf2f6; --warn:#b7410e; --ok:#008040; --white:#ffffff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { background:#d9dee2; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color:var(--ink); display:flex; justify-content:center; align-items:flex-start; min-height:100vh; }
+  .slide { width:1280px; height:720px; background:var(--white); display:flex; flex-direction:column; overflow:hidden; }
+  .frametitle { background:var(--primary); color:var(--white); padding:22px 56px; display:flex; align-items:baseline; gap:24px; }
+  .frametitle .kicker { font-size:16px; letter-spacing:.12em; text-transform:uppercase; opacity:.8; }
+  .frametitle h1 { font-size:34px; font-weight:600; }
+  .body { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:48px; padding:40px 56px 24px; }
+  .col h2 { font-size:24px; font-weight:600; margin-bottom:18px; padding-bottom:8px; border-bottom:3px solid currentColor; }
+  .uses h2 { color:var(--ok); }
+  .not h2 { color:var(--warn); }
+  ul { list-style:none; }
+  li { display:flex; align-items:center; gap:18px; padding:16px 18px; margin-bottom:16px; font-size:20px; line-height:1.35; background:var(--light); }
+  li svg { flex:none; width:44px; height:44px; }
+  li strong { display:block; color:var(--primary); font-weight:600; }
+  li span { font-size:17px; }
+  .not li { background:#ffffff; border:1px solid #e3d3cb; color:#5a5a60; }
+  .not li strong { color:var(--ink); text-decoration:line-through; text-decoration-color:var(--warn); text-decoration-thickness:2px; }
+  .summary { grid-column:1 / -1; text-align:center; font-size:21px; color:var(--primary); border-top:1px solid var(--light); padding-top:16px; align-self:end; }
+  .footer { display:flex; justify-content:space-between; padding:10px 56px; font-size:13px; color:#6b6b72; border-top:1px solid var(--light); }
+  @media (max-width:1279px) {
+    .slide { width:100%; height:auto; min-height:100vh; }
+    .body { grid-template-columns:1fr; padding:24px; gap:24px; }
+    .frametitle { padding:18px 24px; flex-wrap:wrap; }
+    .frametitle h1 { font-size:26px; }
+    .footer { padding:10px 24px; }
+  }
+</style>
+</head>
+<body>
+<main class="slide" aria-labelledby="t3">
+  <header class="frametitle">
+    <span class="kicker">Ventaja</span>
+    <h1 id="t3">«El detector no requiere entrenamiento previo»</h1>
+  </header>
+  <section class="body">
+    <div class="col uses">
+      <h2>Qué utiliza</h2>
+      <ul>
+        <li>
+          <svg viewBox="0 0 44 44" role="img" aria-label="Curva de la ejecución actual"><rect width="44" height="44" fill="#ffffff"/><polyline points="6,36 14,36 14,24 24,24 24,16 38,16" fill="none" stroke="#0f4c6e" stroke-width="3"/></svg>
+          <div><strong>La ejecución actual</strong><span>la ventana reciente de su curva del mejor valor hasta el momento</span></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 44 44" role="img" aria-label="Referencias de rampa y meseta"><rect width="44" height="44" fill="#ffffff"/><line x1="6" y1="22" x2="38" y2="6" stroke="#008040" stroke-width="3"/><line x1="6" y1="34" x2="38" y2="34" stroke="#b7410e" stroke-width="3"/></svg>
+          <div><strong>Referencias definidas por reglas</strong><span>una rampa de progreso y una meseta sin mejora</span></div>
+        </li>
+      </ul>
+    </div>
+    <div class="col not">
+      <h2>Qué no necesita</h2>
+      <ul>
+        <li>
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" fill="none" stroke="#b7410e" stroke-width="3"/><line x1="10" y1="10" x2="34" y2="34" stroke="#b7410e" stroke-width="3"/></svg>
+          <div><strong>Corridas de entrenamiento</strong></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" fill="none" stroke="#b7410e" stroke-width="3"/><line x1="10" y1="10" x2="34" y2="34" stroke="#b7410e" stroke-width="3"/></svg>
+          <div><strong>Ejemplos etiquetados</strong></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" fill="none" stroke="#b7410e" stroke-width="3"/><line x1="10" y1="10" x2="34" y2="34" stroke="#b7410e" stroke-width="3"/></svg>
+          <div><strong>Una política aprendida</strong></div>
+        </li>
+      </ul>
+    </div>
+    <p class="summary">Se aplica desde la primera ejecución, sin una fase previa de aprendizaje.</p>
+  </section>
+  <footer class="footer"><span>Detección de estancamiento con DTW</span><span>3 / 3</span></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La brecha: el conteo no describe la forma</title>
+<style>
+  :root { --primary:#0f4c6e; --ink:#37373c; --light:#ecf2f6; --warn:#b7410e; --ok:#008040; --white:#ffffff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { background:#d9dee2; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color:var(--ink); display:flex; justify-content:center; align-items:flex-start; min-height:100vh; }
+  .slide { width:1280px; height:720px; background:var(--white); display:flex; flex-direction:column; overflow:hidden; }
+  .frametitle { background:var(--primary); color:var(--white); padding:22px 56px; display:flex; align-items:baseline; gap:24px; }
+  .frametitle .kicker { font-size:16px; letter-spacing:.12em; text-transform:uppercase; opacity:.8; }
+  .frametitle h1 { font-size:34px; font-weight:600; }
+  .body { flex:1; display:grid; grid-template-columns: 1.35fr 1fr; gap:40px; padding:36px 56px 24px; }
+  .panel h2 { font-size:22px; color:var(--primary); font-weight:600; margin-bottom:12px; }
+  .panel p { font-size:19px; line-height:1.45; }
+  figure { margin-top:8px; }
+  figcaption { font-size:14px; color:#6b6b72; margin-top:6px; font-style:italic; }
+  svg { display:block; width:100%; height:auto; }
+  .block { background:var(--light); border-left:6px solid var(--primary); padding:20px 24px; margin-bottom:22px; }
+  .block.warn { border-left-color:var(--warn); }
+  .block h3 { font-size:20px; color:var(--primary); margin-bottom:8px; font-weight:600; }
+  .block.warn h3 { color:var(--warn); }
+  .block p { font-size:18px; line-height:1.45; }
+  .footer { display:flex; justify-content:space-between; padding:10px 56px; font-size:13px; color:#6b6b72; border-top:1px solid var(--light); }
+  @media (max-width:1279px) {
+    .slide { width:100%; height:auto; min-height:100vh; }
+    .body { grid-template-columns:1fr; padding:24px; }
+    .frametitle { padding:18px 24px; flex-wrap:wrap; }
+    .frametitle h1 { font-size:26px; }
+    .footer { padding:10px 24px; }
+  }
+</style>
+</head>
+<body>
+<main class="slide" aria-labelledby="t1">
+  <header class="frametitle">
+    <span class="kicker">Brecha</span>
+    <h1 id="t1">El conteo no describe la forma de la curva</h1>
+  </header>
+  <section class="body">
+    <div class="panel">
+      <h2>Mismo conteo, trayectorias distintas</h2>
+      <figure>
+        <svg viewBox="0 0 660 360" role="img" aria-labelledby="f1t f1d">
+          <title id="f1t">Dos curvas esquemáticas con el mismo conteo de iteraciones sin mejora</title>
+          <desc id="f1d">Curva A: mejora sostenida en pasos pequeños y luego una meseta. Curva B: una mejora brusca temprana, una meseta larga y una mejora reciente seguida de la misma meseta final. Ambas terminan con k iteraciones sin mejora, pero su forma es distinta.</desc>
+          <!-- ejes -->
+          <line x1="50" y1="310" x2="640" y2="310" stroke="#37373c" stroke-width="1.5"/>
+          <line x1="50" y1="310" x2="50" y2="20" stroke="#37373c" stroke-width="1.5"/>
+          <text x="640" y="334" text-anchor="end" font-size="15" fill="#37373c">iteración</text>
+          <text x="58" y="30" font-size="15" fill="#37373c">mejor valor hasta el momento</text>
+          <!-- ventana final común -->
+          <rect x="470" y="40" width="160" height="270" fill="#ecf2f6"/>
+          <text x="550" y="62" text-anchor="middle" font-size="15" fill="#0f4c6e" font-weight="600">k iteraciones</text>
+          <text x="550" y="80" text-anchor="middle" font-size="15" fill="#0f4c6e" font-weight="600">sin mejora</text>
+          <!-- curva A: pasos pequeños -->
+          <polyline fill="none" stroke="#0f4c6e" stroke-width="3" stroke-linejoin="round"
+            points="50,290 90,290 90,270 130,270 130,248 170,248 170,226 210,226 210,206 250,206 250,186 290,186 290,168 330,168 330,152 370,152 370,138 420,138 420,126 470,126 630,126"/>
+          <text x="636" y="122" font-size="16" fill="#0f4c6e" font-weight="600" text-anchor="end" dy="-8">A</text>
+          <!-- curva B: salto temprano, meseta, salto tardío -->
+          <polyline fill="none" stroke="#b7410e" stroke-width="3" stroke-dasharray="8 5" stroke-linejoin="round"
+            points="50,296 80,296 80,210 360,210 360,206 440,206 440,170 470,170 630,170"/>
+          <text x="636" y="166" font-size="16" fill="#b7410e" font-weight="600" text-anchor="end" dy="22">B</text>
+          <!-- leyenda -->
+          <g font-size="15" fill="#37373c">
+            <line x1="70" y1="345" x2="100" y2="345" stroke="#0f4c6e" stroke-width="3"/>
+            <text x="108" y="350">A: progreso gradual</text>
+            <line x1="290" y1="345" x2="320" y2="345" stroke="#b7410e" stroke-width="3" stroke-dasharray="8 5"/>
+            <text x="328" y="350">B: saltos aislados y mesetas</text>
+          </g>
+        </svg>
+        <figcaption>Esquema ilustrativo, no corresponde a datos experimentales.</figcaption>
+      </figure>
+    </div>
+    <div class="panel">
+      <div class="block">
+        <h3>Contar iteraciones sin mejora</h3>
+        <p>Entrega un solo número: A y B reciben el mismo valor <em>k</em>, aunque la forma de su trayectoria reciente sea distinta.</p>
+      </div>
+      <div class="block warn">
+        <h3>Enfoques que sí usan la trayectoria</h3>
+        <p>Algunos de ellos requieren entrenar un modelo o una política antes de aplicarse.</p>
+      </div>
+      <p><strong>Pregunta:</strong> ¿se puede considerar la forma de la curva sin una fase de entrenamiento?</p>
+    </div>
+  </section>
+  <footer class="footer"><span>Detección de estancamiento con DTW</span><span>1 / 3</span></footer>
+</main>
+</body>
+</html>

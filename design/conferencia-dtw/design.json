@@ -1,0 +1,27 @@
+{
+  "title": "Conferencia DTW: brecha, novedad y ventaja",
+  "brief": "Tres diapositivas académicas estáticas (16:9, 1280x720) en español, con la paleta Beamer existente (#0f4c6e, #37373c, #ecf2f6, #b7410e, #008040, blanco). Mensajes: la brecha del conteo de iteraciones sin mejora, el uso de DTW para detectar estancamiento y la ausencia de entrenamiento previo. Diagramas esquemáticos, sin datos ni resultados.",
+  "artboards": [
+    {
+      "file": "01-brecha.html",
+      "title": "Brecha: el conteo no describe la forma de la curva",
+      "tradeoff": "Gráfico esquemático de dos curvas con el mismo conteo k frente a dos bloques de texto; explica la brecha visualmente, pero exige leer la figura antes que los bloques.",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "02-novedad.html",
+      "title": "Novedad: «Usamos DTW para detectar estancamiento»",
+      "tradeoff": "Diagrama de flujo horizontal (ventana, comparación DTW, decisión) con pasos numerados; muy explícito, aunque denso para una sola diapositiva.",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "03-ventaja.html",
+      "title": "Ventaja: «El detector no requiere entrenamiento previo»",
+      "tradeoff": "Contraste en dos columnas (qué utiliza / qué no necesita); lectura inmediata, con menos apoyo gráfico que las diapositivas anteriores.",
+      "width": 1280,
+      "height": 720
+    }
+  ]
+}
