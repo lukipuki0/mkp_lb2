@@ -19,7 +19,7 @@ usage() {
         'sbatch run_ola_2027.sh          # 2 nodos, 80 procesos, 1395 corridas' \
         'Salida: resultados/ola_2027_<job>/runs.csv y un NPZ por corrida.'
 }
-mode=${1:---batch}
+mode=${1---batch}
 if (( $# > 1 )); then usage >&2; exit 2; fi
 case $mode in
     --help|-h) usage; exit 0 ;;
