@@ -4,7 +4,7 @@ Gap figures: mean gap to f* per case and policy, 100 * (f* - mean profit) / f*,
 recomputed from the raw runs.csv of the adaptive and vanilla campaigns. Before
 plotting, the script checks run counts, seeds and status, agreement with
 statistics.csv, the f* column of Table tab:mkp_best and the two-decimal values
-of Table tab:mkp_gap in results.tex. Any mismatch aborts without writing.
+of Table tab:mkp_gap in the manuscript appendix. Any mismatch aborts without writing.
 
 Temporal figures: re-rendered from the saved temporal_series.csv of two saved
 best runs (only winners retain traces): Binary-Simple and Binary-Complex on
@@ -39,7 +39,7 @@ from matplotlib.patches import Patch  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_RESULTS = REPO / "gwo_de_dtw" / "results" / "resultados gwo de dtw"
-DEFAULT_TEX = REPO / "overleaf" / "gwo_de_dtw_paper" / "sections" / "06_results" / "results.tex"
+DEFAULT_TEX = REPO / "overleaf" / "gwo_de_dtw_paper" / "sections" / "appendices" / "appendix_a_mkp_tables.tex"
 DEFAULT_OUT = REPO / "overleaf" / "gwo_de_dtw_paper" / "figura"
 
 ADAPTIVE = "gwo_de_22349"
@@ -440,7 +440,7 @@ def main() -> None:
     parser.add_argument("--results", type=Path, default=DEFAULT_RESULTS,
                         help="root of the saved campaigns (contains SHA256SUMS)")
     parser.add_argument("--tex", type=Path, default=DEFAULT_TEX,
-                        help="results.tex used for the f* and two-decimal gap parity checks")
+                        help="TeX file containing the best-profit and mean-gap tables (default: Appendix A)")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory for PDF/PNG")
     parser.add_argument("--check-only", action="store_true", help="run every check, write nothing")
     stems = [f"mkp-gap-n{n}" for n in SIZES] + [f"mkp-temporal-mknapcb{g}-{i}-{pol.replace('_', '-')}"
