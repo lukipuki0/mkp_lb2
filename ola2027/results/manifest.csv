@@ -1,0 +1,2 @@
+runs,families,seeds,generations,adaptive,alternatives,tests_per_endpoint
+1395,"1,2,3,4,5,6,7,8,9",31,1000,binary_complex,counter_gain diagonal vanilla_exploitation vanilla_exploration,36
